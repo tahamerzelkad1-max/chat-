@@ -22,20 +22,23 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v3
 
       - name: Install Android SDK Packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      # 1. هذه الخطوة هي الحل: تقوم بتجهيز gradle-wrapper.jar الناقص تلقائياً
       - name: Setup Gradle
-        uses: gradle/gradle-build-action@v2
+        uses: gradle/actions/setup-gradle@v4
         with:
-          build-root-directory: android-app
+          gradle-version: 8.7
+          validate-wrappers: false
 
-      # 2. الآن البناء سيعمل لأن الـ wrapper أصبح جاهزاً
+      - name: Generate Gradle Wrapper
+        working-directory: android-app
+        run: gradle wrapper --gradle-version 8.7
+
       - name: Build APK with Gradle
         working-directory: android-app
         run: |
