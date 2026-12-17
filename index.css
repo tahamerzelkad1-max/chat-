@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+html, body, #root { height: 100%; }
+body { @apply bg-white text-gray-900 dark:bg-[#111b21] dark:text-gray-100; font-family: system-ui, 'Segoe UI', Tahoma, sans-serif; }
+@keyframes bop { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.bop { animation: bop 1s infinite; display: inline-block; }
+@keyframes fl { 0% { background: #00a88466 } }
+.flash > div { animation: fl 1.2s; }
+@media (prefers-reduced-motion: reduce) { .bop, .flash > div { animation: none; } }
