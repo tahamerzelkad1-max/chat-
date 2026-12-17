@@ -1,21 +1,27 @@
-name: Build Web to APK
+name: Build Android APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
   workflow_dispatch:
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java JDK
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -24,38 +30,34 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK Packages
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build
+        env:
+          # Ajoute ici tes variables d'environnement si besoin
+          # VITE_API_URL: ${{ secrets.VITE_API_URL }}
+
+      - name: Add Capacitor Android platform (if needed)
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.7
-          validate-wrappers: false
+      - name: Sync Capacitor
+        run: npx cap sync android
 
-      - name: Generate Gradle Wrapper
-        working-directory: android-app
-        run: gradle wrapper --gradle-version 8.7
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
 
-      - name: Build APK with Gradle
-        working-directory: android-app
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Upload APK Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: chat-app-debug
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Create Release and Upload APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: "v1.0.${{ github.run_number }}"
-          name: "إصدار التطبيق v1.0.${{ github.run_number }}"
-          draft: false
-          prerelease: false
-          files: android-app/app/build/outputs/apk/debug/app-debug.apk
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
