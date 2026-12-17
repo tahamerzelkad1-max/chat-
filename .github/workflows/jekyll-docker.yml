@@ -19,7 +19,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
+          # شيلنا الـ cache عشان مفيش package-lock.json
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -31,13 +31,15 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: Build web app
         run: npm run build
 
       - name: Capacitor Sync
-        run: npx cap sync android
+        run: |
+          npx cap add android || true
+          npx cap sync android
 
       - name: Make gradlew executable
         run: chmod +x android/gradlew
