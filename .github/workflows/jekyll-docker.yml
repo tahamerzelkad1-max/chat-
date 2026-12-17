@@ -2,9 +2,7 @@ name: Build Web to APK
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -29,10 +27,18 @@ jobs:
       - name: Install Android SDK Packages
         run: |
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses || true
 
+      # 1. هذه الخطوة هي الحل: تقوم بتجهيز gradle-wrapper.jar الناقص تلقائياً
+      - name: Setup Gradle
+        uses: gradle/gradle-build-action@v2
+        with:
+          build-root-directory: android-app
+
+      # 2. الآن البناء سيعمل لأن الـ wrapper أصبح جاهزاً
       - name: Build APK with Gradle
+        working-directory: android-app
         run: |
-          cd android-app
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
